@@ -4,7 +4,7 @@ pipeline {
     parameters {
         booleanParam(name: 'PUBLISH_DOCKERHUB', defaultValue: false,
             description: 'Activer après configuration du credential dockerhub et du compte Docker Hub.')
-        string(name: 'DOCKERHUB_USER', defaultValue: '', description: 'Nom du compte Docker Hub')
+        string(name: 'DOCKERHUB_USER', defaultValue: 'amineba777', description: 'Nom du compte Docker Hub')
     }
     environment {
         JAVA_HOME = '/usr/lib/jvm/java-21-openjdk-amd64'

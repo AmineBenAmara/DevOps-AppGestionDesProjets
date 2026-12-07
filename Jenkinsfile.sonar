@@ -1,0 +1,36 @@
+pipeline {
+    agent any
+    options { skipDefaultCheckout(true); disableConcurrentBuilds(); timestamps() }
+    environment {
+        JAVA_HOME = '/usr/lib/jvm/java-21-openjdk-amd64'
+        PATH = "/opt/aminedevops-tools/maven/bin:${env.PATH}"
+    }
+    stages {
+        stage('GIT') { steps { checkout scm } }
+        stage('Build') { steps { dir('backend') { sh 'mvn clean compile' } } }
+        stage('Tests') {
+            steps { dir('backend') { sh 'mvn test jacoco:report -Dspring.profiles.active=test' } }
+            post { always { junit 'backend/target/surefire-reports/*.xml' } }
+        }
+        stage('SonarQube') {
+            steps {
+                dir('backend') {
+                    withSonarQubeEnv('SonarQube-Local') {
+                        sh 'mvn sonar:sonar -Dsonar.projectKey=gestion-projets-spring -Dsonar.projectName=GestionProjets-Spring'
+                    }
+                }
+            }
+        }
+        stage('Quality Gate') {
+            steps {
+                timeout(time: 10, unit: 'MINUTES') {
+                    waitForQualityGate abortPipeline: true, webhookSecretId: 'sonarqube-webhook'
+                }
+            }
+        }
+        stage('Package') {
+            steps { dir('backend') { sh 'mvn package -DskipTests' } }
+        }
+    }
+    post { success { archiveArtifacts artifacts: 'backend/target/*.jar', fingerprint: true } }
+}
