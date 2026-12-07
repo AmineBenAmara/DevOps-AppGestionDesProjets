@@ -66,7 +66,15 @@ Le stage Package ne peut donc pas produire un livrable apres un gate refuse.
 Le serveur SonarQube utilise le reseau de l'hote et ecoute uniquement en local
 pour joindre Jenkins sur la boucle locale. Les volumes SonarQube sont conserves.
 La base H2 embarquee de SonarQube correspond ici a l'atelier local.
-Une analyse reussie et le passage du Quality Gate restent a verifier reellement.
+Analyse reelle verifiee : Pipeline-SonarQube, build 2, SUCCESS le 7 decembre 2026.
+Les six stages sont SUCCESS ; 3 tests reussis et JAR archive apres le gate OK.
+Resultats initiaux : 0 bugs, 12 vulnerabilites, 0 code smells, couverture 25,7 %, 
+duplication 0,0 %, dette technique 0 minute (metriques de maintenabilite).
+Il s'agit de la premiere analyse : les mesures sur le nouveau code ne sont pas
+encore evaluees. Le gate OK ne signifie pas que les 12 alertes sont corrigees.
+Les alertes concernent CORS (4) et l'utilisation d'entites persistantes comme
+objets d'entree dans les controleurs (8). Elles restent a examiner/corriger.
+Blue Ocean est installe pour visualiser les six stages du rendu de l'atelier.
 
 7. Docker Desktop
 Docker Desktop 4.101 a aussi ete installe sur Windows.

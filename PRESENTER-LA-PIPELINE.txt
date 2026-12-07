@@ -1,0 +1,61 @@
+PRESENTER LE TRAVAIL JENKINS, DOCKER ET SONARQUBE
+
+1. Demarrer l'environnement depuis PowerShell
+cd C:\Users\user\Documents\aminedevops
+.\suivi-blackboard\demarrer-atelier.ps1
+Pour ouvrir seulement Ubuntu : wsl -d Ubuntu-22.04
+Dans Ubuntu, verifier Jenkins : systemctl status jenkins
+Dans Ubuntu, demarrer Jenkins si besoin : sudo systemctl start jenkins
+
+2. Ouvrir les interfaces
+Jenkins : http://localhost:8090/
+Application Docker Angular : http://localhost:8282/
+API Docker Spring : http://localhost:8280/entreprise/all
+SonarQube : http://localhost:9000/
+L'ancienne application sans conteneurs est sur 8082 ; Jenkins est sur 8090.
+
+3. Montrer le code de la pipeline
+Dans Jenkins, ouvrir Pipeline-SonarQube, puis Configure.
+La definition Pipeline script from SCM pointe vers GitHub.
+Branche : codex/docker-sonarqube ; Script Path : Jenkinsfile.sonar.
+Le credential SSH github-projet-spring permet de recuperer le depot.
+Le credential Secret text sonarqube-token permet uniquement son analyse.
+Le token SonarQube expire le 7 mars 2027 et n'est pas ecrit dans le pom.xml.
+
+4. Expliquer les six stages du build 2
+GIT : checkout scm recupere le code et la bonne revision sur GitHub.
+Build : mvn clean compile compile le backend.
+Tests : mvn test jacoco:report -Dspring.profiles.active=test execute 3 tests
+avec une base H2 de test et genere le rapport de couverture JaCoCo.
+SonarQube : mvn sonar:sonar transmet l'analyse au serveur local.
+Quality Gate : scripts/attendre-sonar.py interroge le resultat de l'analyse.
+Si le gate n'est pas OK, ou si une erreur survient, le packaging est bloque.
+Package : mvn package -DskipTests genere le JAR apres validation du gate.
+Le JAR et le resultat JSON du gate sont archives comme preuves dans Jenkins.
+
+5. Montrer les preuves
+Build SonarQube : http://localhost:8090/job/Pipeline-SonarQube/2/
+Blue Ocean : http://localhost:8090/blue/organizations/jenkins/Pipeline-SonarQube/detail/Pipeline-SonarQube/2/pipeline
+SonarQube : http://localhost:9000/summary/overall?id=gestion-projets-spring
+Les six stages ont reussi ; 3 tests reussis, 0 echec.
+Resultats : gate OK ; 0 bugs ; 12 vulnerabilites ; 0 code smells ;
+couverture 25,7 % ; duplication 0,0 % ; dette de maintenabilite 0 minute.
+La premiere analyse etablit une reference. Les mesures sur le nouveau code
+apparaitront apres la deuxieme analyse. Les 12 alertes ne sont pas corrigees.
+
+6. Expliquer CI et CD
+La CI automatise la recuperation, la compilation, les tests et l'analyse.
+Le job ProjetSpring-Docker construit et publie l'image sur Docker Hub.
+La CD lance Docker Compose, attend les services healthy, puis teste l'API.
+Le frontend, le backend et MySQL utilisent un reseau Docker dedie.
+Le volume MySQL garde les donnees lorsque le conteneur est recree.
+Le webhook GitHub notifie Jenkins a chaque push de la branche configuree.
+Son lien Cloudflare est temporaire ; demarrer-atelier.ps1 le met a jour.
+Le CRON de MonPremierJob reste desactive.
+
+7. Expliquer Git et GitHub
+Le depot de la prof a ete fork dans le compte AmineBenAmara.
+origin pointe vers https://github.com/AmineBenAmara/DevOps-AppGestionDesProjets.git.
+git add selectionne les fichiers ; git commit enregistre une revision locale ;
+git push envoie les commits de la branche sur GitHub.
+Le code de la pipeline est versionne et Jenkins recupere ce meme code via SCM.
