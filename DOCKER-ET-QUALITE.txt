@@ -1,0 +1,70 @@
+ATELIER DOCKER - GESTION DES PROJETS
+
+Le code du projet Spring/Angular vient du fork GitHub AmineBenAmara/DevOps-AppGestionDesProjets.
+Branche de travail : codex/docker-sonarqube.
+
+1. Integration continue
+Un push GitHub envoie une notification HTTPS signee au relais local.
+Le relais verifie la signature SHA-256 et le depot, puis notifie Jenkins.
+Le job ProjetSpring-Docker recupere le code avec le credential SSH github-projet-spring.
+Il execute dans backend : mvn clean package -DskipTests.
+Il construit ensuite l'image : docker build -t studentmang-app .
+
+2. Publication
+Le credential Jenkins dockerhub doit contenir le compte amineba777 et son jeton Docker Hub.
+Le jeton reste dans le coffre Jenkins. Il ne doit jamais etre ajoute a Git.
+Dans Build with Parameters, activer PUBLISH_DOCKERHUB pour publier.
+Les images publiees portent les tags amineba777/studentmang-app:NUMERO_BUILD et :latest.
+Par defaut, cette publication est desactivee tant que le compte n'a pas ete teste.
+
+3. Livraison continue locale
+Docker Compose demarre MySQL, attend sa bonne sante, puis demarre Spring.
+Il attend la bonne sante de Spring avant de demarrer Angular/Nginx.
+Un reseau Docker dedie relie ces trois services.
+Le volume mysql_data conserve les donnees lors de la recreation du conteneur MySQL.
+Les mots de passe MySQL sont montes comme secrets depuis le dossier prive de l'hote.
+Nginx sert Angular et transmet les appels /api/ au backend.
+
+Adresses sur le PC :
+Jenkins : http://localhost:8090/
+Interface Angular Docker : http://localhost:8282/
+API Spring Docker : http://localhost:8280/entreprise/all
+SonarQube : http://localhost:9000/
+L'ancienne application sans conteneurs reste sur http://localhost:8082/.
+
+4. Verifications effectuees
+Build Jenkins manuel : SUCCESS.
+Build Jenkins declenche par un vrai push GitHub : SUCCESS.
+Test du conteneur temporaire studentmang-container : HTTP 200, puis docker stop et docker rm.
+Test de l'interface, du proxy, de creation et lecture en base : reussi.
+Test de persistance apres recreation du conteneur MySQL : reussi.
+La seule donnee temporaire de chaque verification est supprimee a la fin du test.
+Le CRON de MonPremierJob reste desactive.
+
+5. Reprendre apres redemarrage du PC
+Depuis PowerShell, dans C:\Users\user\Documents\aminedevops :
+.\suivi-blackboard\demarrer-atelier.ps1
+Ce script demarre WSL et les services, puis actualise le webhook GitHub si le lien
+du tunnel temporaire Cloudflare a change. Le compte GitHub existant doit rester connecte
+dans Git Credential Manager pour permettre cette actualisation.
+
+6. Suite SonarQube
+Le job Pipeline-SonarQube et Jenkinsfile.sonar sont prepares :
+GIT > Build > Tests > SonarQube > Quality Gate > Package.
+Trois tests backend ont reussi avec une base H2 de test et un rapport JaCoCo.
+Le serveur local et le scanner SonarScanner sont configures dans Jenkins.
+Avant une premiere analyse : effectuer la premiere connexion SonarQube,
+choisir son mot de passe prive, creer un jeton d'analyse et le credential
+Jenkins sonarqube-token, puis configurer la notification Quality Gate signee
+vers http://127.0.0.1:8090/sonarqube-webhook/.
+Le serveur SonarQube utilise le reseau de l'hote et ecoute uniquement en local
+pour joindre Jenkins sur la boucle locale. Les volumes SonarQube sont conserves.
+La base H2 embarquee de SonarQube correspond ici a l'atelier local.
+Une analyse reussie et le passage du Quality Gate restent a verifier reellement.
+
+7. Docker Desktop
+Docker Desktop 4.101 a aussi ete installe sur Windows.
+Il utilise son propre moteur. Le moteur Ubuntu actuellement utilise par Jenkins
+conserve les images, les conteneurs et les volumes de cet atelier.
+L'integration automatique de Desktop dans Ubuntu est desactivee pour eviter
+que le client Docker de Jenkins change de moteur pendant l'atelier.
