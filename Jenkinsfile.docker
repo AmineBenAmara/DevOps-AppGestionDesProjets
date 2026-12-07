@@ -1,0 +1,63 @@
+pipeline {
+    agent any
+    options { skipDefaultCheckout(true); disableConcurrentBuilds(); timestamps() }
+    parameters {
+        booleanParam(name: 'PUBLISH_DOCKERHUB', defaultValue: false,
+            description: 'Activer après configuration du credential dockerhub et du compte Docker Hub.')
+        string(name: 'DOCKERHUB_USER', defaultValue: '', description: 'Nom du compte Docker Hub')
+    }
+    environment {
+        JAVA_HOME = '/usr/lib/jvm/java-21-openjdk-amd64'
+        PATH = "/opt/aminedevops-tools/maven/bin:${env.PATH}"
+        DOCKER_SECRETS_DIR = '/var/lib/jenkins/deploy/docker-secrets'
+    }
+    stages {
+        stage('Recuperation depuis GitHub') {
+            steps { checkout scm }
+        }
+        stage('Generation du livrable JAR') {
+            steps { dir('backend') { sh 'mvn clean package -DskipTests' } }
+        }
+        stage('Construction image Docker') {
+            steps {
+                sh 'docker build -t studentmang-app .'
+                sh 'docker images studentmang-app'
+            }
+        }
+        stage('Publication Docker Hub') {
+            when { expression { params.PUBLISH_DOCKERHUB } }
+            steps {
+                script {
+                    if (!(params.DOCKERHUB_USER ==~ /[a-z0-9][a-z0-9_-]{2,29}/)) {
+                        error('Renseigner un nom Docker Hub valide avant la publication.')
+                    }
+                }
+                withCredentials([usernamePassword(credentialsId: 'dockerhub',
+                    usernameVariable: 'REGISTRY_USER', passwordVariable: 'REGISTRY_TOKEN')]) {
+                    withEnv(["IMAGE_NAMESPACE=${params.DOCKERHUB_USER}"]) {
+                        sh '''
+                            set +x
+                            test "$REGISTRY_USER" = "$IMAGE_NAMESPACE"
+                            export DOCKER_CONFIG="$(mktemp -d)"
+                            trap 'rm -rf -- "$DOCKER_CONFIG"' EXIT
+                            printf '%s' "$REGISTRY_TOKEN" | docker login -u "$REGISTRY_USER" --password-stdin
+                            docker tag studentmang-app "$IMAGE_NAMESPACE/studentmang-app:$BUILD_NUMBER"
+                            docker tag studentmang-app "$IMAGE_NAMESPACE/studentmang-app:latest"
+                            docker push "$IMAGE_NAMESPACE/studentmang-app:$BUILD_NUMBER"
+                            docker push "$IMAGE_NAMESPACE/studentmang-app:latest"
+                        '''
+                    }
+                }
+            }
+        }
+        stage('Deploiement Docker Compose') {
+            steps {
+                sh 'docker compose up -d --build --wait --wait-timeout 300'
+                sh 'docker compose ps'
+                sh 'curl --fail --silent http://127.0.0.1:8282/api/entreprise/all'
+                sh 'python3 scripts/verifier-docker.py'
+            }
+        }
+    }
+    post { success { archiveArtifacts artifacts: 'backend/target/*.jar', fingerprint: true } }
+}

@@ -1,0 +1,52 @@
+name: gestion-projets-docker
+services:
+  database:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: gestion_projets
+      MYSQL_USER: gestion_projets
+      MYSQL_PASSWORD_FILE: /run/secrets/db_password
+      MYSQL_ROOT_PASSWORD_FILE: /run/secrets/db_root_password
+    secrets: [db_password, db_root_password]
+    volumes: [mysql_data:/var/lib/mysql]
+    networks: [application]
+    healthcheck:
+      test: [CMD-SHELL, 'MYSQL_PWD="$$(cat /run/secrets/db_password)" mysql -h 127.0.0.1 -u gestion_projets -D gestion_projets -e "SELECT 1" >/dev/null 2>&1']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 45s
+    restart: unless-stopped
+  backend:
+    image: studentmang-app:latest
+    build: .
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://database:3306/gestion_projets?allowPublicKeyRetrieval=true&useSSL=false
+      SPRING_DATASOURCE_USERNAME: gestion_projets
+      SPRING_CONFIG_IMPORT: configtree:/run/secrets/
+      SPRING_JPA_SHOW_SQL: 'false'
+    secrets:
+      - source: db_password
+        target: spring.datasource.password
+    ports: ['127.0.0.1:8280:8080']
+    depends_on:
+      database: {condition: service_healthy}
+    networks: [application]
+    restart: unless-stopped
+  frontend:
+    image: gestion-projets-frontend:latest
+    build: ./frontend
+    ports: ['127.0.0.1:8282:80']
+    depends_on:
+      backend: {condition: service_healthy}
+    networks: [application]
+    restart: unless-stopped
+volumes:
+  mysql_data:
+networks:
+  application:
+secrets:
+  db_password:
+    file: ${DOCKER_SECRETS_DIR:?Definir DOCKER_SECRETS_DIR}/db_password
+  db_root_password:
+    file: ${DOCKER_SECRETS_DIR:?Definir DOCKER_SECRETS_DIR}/db_root_password
