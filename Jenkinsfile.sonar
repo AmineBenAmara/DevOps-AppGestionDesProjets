@@ -24,7 +24,9 @@ pipeline {
         stage('Quality Gate') {
             steps {
                 timeout(time: 10, unit: 'MINUTES') {
-                    waitForQualityGate abortPipeline: true, webhookSecretId: 'sonarqube-webhook'
+                    withSonarQubeEnv('SonarQube-Local') {
+                        sh 'python3 scripts/attendre-sonar.py'
+                    }
                 }
             }
         }
@@ -32,5 +34,8 @@ pipeline {
             steps { dir('backend') { sh 'mvn package -DskipTests' } }
         }
     }
-    post { success { archiveArtifacts artifacts: 'backend/target/*.jar', fingerprint: true } }
+    post {
+        always { archiveArtifacts artifacts: 'backend/target/sonar/quality-gate.json', allowEmptyArchive: true }
+        success { archiveArtifacts artifacts: 'backend/target/*.jar', fingerprint: true }
+    }
 }

@@ -58,8 +58,11 @@ Trois tests backend ont reussi avec une base H2 de test et un rapport JaCoCo.
 Le serveur local et le scanner SonarScanner sont configures dans Jenkins.
 Avant une premiere analyse : effectuer la premiere connexion SonarQube,
 choisir son mot de passe prive, creer un jeton d'analyse et le credential
-Jenkins sonarqube-token, puis configurer la notification Quality Gate signee
-vers http://127.0.0.1:8090/sonarqube-webhook/.
+Jenkins sonarqube-token (jeton d'analyse limite au projet, expiration 90 jours).
+La notification administrative n'est pas necessaire : scripts/attendre-sonar.py
+interroge l'API SonarQube avec ce meme jeton jusqu'a la fin de l'analyse.
+Le stage Quality Gate echoue si le resultat n'est pas OK ou apres 10 minutes.
+Le stage Package ne peut donc pas produire un livrable apres un gate refuse.
 Le serveur SonarQube utilise le reseau de l'hote et ecoute uniquement en local
 pour joindre Jenkins sur la boucle locale. Les volumes SonarQube sont conserves.
 La base H2 embarquee de SonarQube correspond ici a l'atelier local.
