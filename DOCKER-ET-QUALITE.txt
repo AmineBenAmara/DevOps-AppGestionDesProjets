@@ -15,7 +15,10 @@ Le credential Jenkins dockerhub doit contenir le compte amineba777 et son jeton 
 Le jeton reste dans le coffre Jenkins. Il ne doit jamais etre ajoute a Git.
 Dans Build with Parameters, activer PUBLISH_DOCKERHUB pour publier.
 Les images publiees portent les tags amineba777/studentmang-app:NUMERO_BUILD et :latest.
-Par defaut, cette publication est desactivee tant que le compte n'a pas ete teste.
+La publication est active par defaut apres verification du compte et du premier push.
+On peut la desactiver dans Build with Parameters pour effectuer un build uniquement local.
+Le jeton actuel vient du coffre Docker Desktop ; s'il est revoque lors d'une deconnexion,
+le credential dockerhub doit etre remplace avant la prochaine publication Jenkins.
 
 3. Livraison continue locale
 Docker Compose demarre MySQL, attend sa bonne sante, puis demarre Spring.

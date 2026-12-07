@@ -1,9 +1,10 @@
 pipeline {
     agent any
     options { skipDefaultCheckout(true); disableConcurrentBuilds(); timestamps() }
+    triggers { githubPush() }
     parameters {
-        booleanParam(name: 'PUBLISH_DOCKERHUB', defaultValue: false,
-            description: 'Activer après configuration du credential dockerhub et du compte Docker Hub.')
+        booleanParam(name: 'PUBLISH_DOCKERHUB', defaultValue: true,
+            description: 'Publier sur Docker Hub avec le credential dockerhub configure.')
         string(name: 'DOCKERHUB_USER', defaultValue: 'amineba777', description: 'Nom du compte Docker Hub')
     }
     environment {
